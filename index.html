@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>リスク・データ品質監視ダッシュボード</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #1d4ed8;
+      --primary-light: #eff6ff;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --warning: #d97706;
+      --warning-bg: #fffbeb;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --purple: #7c3aed;
+      --teal: #0d9488;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      padding: 18px 24px;
+      border-bottom: 3px solid var(--primary);
+    }
+
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+
+    .header-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      white-space: nowrap;
+    }
+
+    .pill-ok {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.25);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .kpi-sub {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .kpi-sub strong.danger {
+      color: var(--danger);
+    }
+
+    .kpi-sub strong.ok {
+      color: var(--success);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card-subtitle {
+      margin: 3px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .controls-stack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-group {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sym-btn, .state-btn, .action-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sym-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .state-btn.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+
+    .action-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    svg.chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    td.num, th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .badge-warning {
+      background: var(--warning-bg);
+      color: var(--warning);
+      border: 1px solid #fde68a;
+    }
+
+    .badge-success {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid #a7f3d0;
+    }
+
+    .badge-info {
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+      padding: 14px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .filter-bar label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filter-bar select, .filter-bar input {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    .evidence-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .evidence-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .evidence-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .evidence-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .evidence-title {
+      margin: 6px 0 4px;
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .evidence-reason {
+      margin: 0 0 12px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .sql-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.79rem;
+      overflow-x: auto;
+      position: relative;
+      line-height: 1.5;
+    }
+
+    .sql-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .status-select {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .status-未確認 { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .status-確認中 { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .status-承認済 { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+
+    .tooltip-box {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.81rem;
+      color: var(--text);
+      min-height: 36px;
+    }
+
+    @media (max-width: 720px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .container {
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>リスク・データ品質監視ダッシュボード</h1>
+        <p>取引照合・レート監視・週末証拠金ストレス・UU重複防止</p>
+      </div>
+      <div class="header-badges">
+        <span class="pill pill-ok">SQL-First (DuckDB)</span>
+        <span class="pill">検証用合成データ</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="tab-risk" role="tab" aria-selected="true">
+        1. リスク・オペレーション監視
+      </button>
+      <button class="tab-btn" data-tab="tab-uu" role="tab" aria-selected="false">
+        2. 顧客動向・UU分析
+      </button>
+      <button class="tab-btn" data-tab="tab-audit" role="tab" aria-selected="false">
+        3. 監査証跡ログ
+      </button>
+    </nav>
+
+    <!-- TAB 1 -->
+    <section id="tab-risk" class="tab-panel active">
+      <div class="kpi-grid" id="risk-kpis"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">自社配信レート乖離監視（他社レート分布比較）</h2>
+              <p class="card-subtitle">他社A〜Dの中央値（Market Mid）を基準に各社のBid/Askをマッピングし、自社配信の許容範囲外乖離を自動検知</p>
+            </div>
+            <div class="controls-stack">
+              <div class="btn-group" id="symbol-switcher">
+                <button class="sym-btn active" data-symbol="USD/JPY">USD/JPY</button>
+                <button class="sym-btn" data-symbol="EUR/USD">EUR/USD</button>
+                <button class="sym-btn" data-symbol="GBP/JPY">GBP/JPY</button>
+              </div>
+              <div class="btn-group" id="rate-state-switcher">
+                <button class="state-btn active" data-state="anomaly">異常検知時</button>
+                <button class="state-btn" data-state="normal">正常配信時</button>
+              </div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <svg id="rate-chart" class="chart-svg" viewBox="0 0 640 288"></svg>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#059669;"></span>自社配信（正常）</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#dc2626;"></span>自社配信（異常乖離）</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span>他社A〜D（Bid–Askレンジ）</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:rgba(5,150,105,0.14);border:1px dashed #059669;"></span>許容レンジ</span>
+          </div>
+          <div class="tooltip-box" id="rate-tooltip">各配信元のバーにマウスを乗せると Bid / Ask / Mid と基準Mid比(pips)が表示されます。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">週末暗号資産急落による証拠金維持率ストレス</h2>
+              <p class="card-subtitle" id="margin-chart-subtitle"></p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <svg id="margin-chart" class="chart-svg" viewBox="0 0 640 280"></svg>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#64748b;"></span>金曜引け時点</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#dc2626;"></span>週末急落後 (120%未満アラート)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#7c3aed;"></span>月曜FX -2%ギャップ想定</span>
+          </div>
+          <div class="tooltip-box" id="margin-tooltip">赤破線は100%（ロスカット水準）、橙破線は120%（追証警戒水準）を示します。</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">取引照合・重複受信・休日チェック異常一覧</h2>
+            <p class="card-subtitle" id="trade-anomaly-subtitle"></p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="trade-anomaly-table">
+            <thead>
+              <tr>
+                <th>取引ID</th>
+                <th>約定日時</th>
+                <th>通貨ペア</th>
+                <th>LP</th>
+                <th class="num">社内金額(円)</th>
+                <th class="num">LP金額(円)</th>
+                <th class="num">差額(円)</th>
+                <th class="num">LP受信回数</th>
+                <th>該当市場休日</th>
+                <th>検知区分</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="tab-uu" class="tab-panel">
+      <div class="kpi-grid" id="uu-kpis"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">週次・月次 実UU vs 誤集計（日次単純合算）</h2>
+              <p class="card-subtitle">同一ユーザーの重複カウントによる水増し規模を可視化</p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <svg id="uu-compare-chart" class="chart-svg" viewBox="0 0 640 280"></svg>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#1d4ed8;"></span>実UU (COUNT DISTINCT)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span>誤集計 (日次UU単純合算)</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="dau-chart-title">日次アクティブユーザー (DAU) 推移</h2>
+              <p class="card-subtitle">全体DAUおよびFX・暗号資産CFD別のユニークユーザー数推移</p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <svg id="dau-chart" class="chart-svg" viewBox="0 0 640 280"></svg>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#0f172a;"></span>全体DAU</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#0d9488;"></span>FX UU</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#7c3aed;"></span>暗号資産 CFD UU</span>
+          </div>
+          <div class="tooltip-box" id="dau-tooltip">各日の点にマウスを乗せると日次UUとアクティブ率を確認できます。</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">週次・月次UU 検算テーブル</h2>
+            <p class="card-subtitle" id="uu-verify-subtitle"></p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="uu-verify-table">
+            <thead>
+              <tr>
+                <th>粒度</th>
+                <th>期間ラベル</th>
+                <th>集計対象期間</th>
+                <th class="num">実UU</th>
+                <th class="num">誤集計(日次合算)</th>
+                <th class="num">重複水増し数</th>
+                <th class="num">水増し率</th>
+                <th class="num">アクティブ率</th>
+                <th class="num">総イベント数</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="tab-audit" class="tab-panel">
+      <div class="filter-bar">
+        <label>
+          異常カテゴリ:
+          <select id="filter-category">
+            <option value="ALL">すべて</option>
+            <option value="RECON_1JPY_DIFF">約定金額乖離 (RECON_1JPY_DIFF)</option>
+            <option value="DUPLICATE_TRADE_ID">LP通知重複 (DUPLICATE_TRADE_ID)</option>
+            <option value="RATE_DEVIATION">配信レート乖離 (RATE_DEVIATION)</option>
+            <option value="MISSING_HOLIDAY_MATCH">休日照合漏れ (MISSING_HOLIDAY_MATCH)</option>
+            <option value="WEEKEND_MARGIN_CONTAGION">週末証拠金波及 (WEEKEND_MARGIN_CONTAGION)</option>
+          </select>
+        </label>
+        <label>
+          確認ステータス:
+          <select id="filter-status">
+            <option value="ALL">すべて</option>
+            <option value="未確認">未確認</option>
+            <option value="確認中">確認中</option>
+            <option value="承認済">承認済</option>
+          </select>
+        </label>
+        <label>
+          キーワード検索:
+          <input type="text" id="filter-search" placeholder="取引ID / 口座ID / 銘柄..." />
+        </label>
+        <span id="audit-count-summary" style="font-size:0.84rem;font-weight:700;color:var(--text);"></span>
+        <button class="action-btn" id="reset-status-btn" type="button">ステータスを初期化</button>
+      </div>
+
+      <div class="evidence-list" id="evidence-list"></div>
+    </section>
+  </main>
+
+  <script src="dashboard_data.js"></script>
+  <script>
+    (function () {
+      const DATA = window.DASHBOARD_DATA;
+      if (!DATA) {
+        document.body.innerHTML = "<p style='padding:24px;color:red;'>dashboard_data.js が読み込めません。python src/run_pipeline.py を実行してください。</p>";
+        return;
+      }
+
+      const STORAGE_KEY = "fin_risk_dq_review_status_v1";
+      const fmtInt = (n) => Number(n).toLocaleString("ja-JP");
+      const fmtPct = (n) => Number(n).toFixed(2) + "%";
+      const fmtRate = (n, symbol) => Number(n).toFixed(symbol === "EUR/USD" ? 5 : 3);
+      const fmtSignedPips = (n) => (Number(n) >= 0 ? "+" : "") + Number(n).toFixed(2);
+
+      function escHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function loadStatuses() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        } catch {
+          return {};
+        }
+      }
+
+      function saveStatuses(map) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+      }
+
+      // Tab switching
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => {
+            b.classList.remove("active");
+            b.setAttribute("aria-selected", "false");
+          });
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          btn.setAttribute("aria-selected", "true");
+          document.getElementById(btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      // --- TAB 1: RISK KPIs ---
+      const k = DATA.kpis;
+      document.getElementById("risk-kpis").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">照合済み社内取引件数 (Fan-out防止済)</div>
+          <div class="kpi-value">${fmtInt(k.enriched_trade_count)} 件</div>
+          <div class="kpi-sub">
+            元データ ${fmtInt(k.source_trade_count)}件と <strong class="ok">100%一致</strong><br/>
+            (JOIN重複発生時は <strong class="danger">${fmtInt(k.naive_fanout_trade_count)}件 / +${fmtInt(k.fanout_extra_rows)}件</strong>)
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">想定元本合計 (JPY)</div>
+          <div class="kpi-value">¥${fmtInt(k.enriched_notional_jpy)}</div>
+          <div class="kpi-sub">
+            JOIN重複（Fan-out）による過大計上 <strong class="danger">+¥${fmtInt(k.fanout_notional_inflation_jpy)}</strong> を防止
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">自動検知された異常証跡</div>
+          <div class="kpi-value">${fmtInt(k.total_evidence_count)} 件</div>
+          <div class="kpi-sub">
+            金額乖離:${k.recon_1jpy_count} / 重複:${k.dup_trade_count} / レート乖離:${k.rate_deviation_count} / 休日漏れ:${k.missing_holiday_count}
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">週末クロス証拠金アラート口座</div>
+          <div class="kpi-value">${fmtInt(k.margin_contagion_count)} / ${fmtInt(k.total_margin_accounts)} 口座</div>
+          <div class="kpi-sub">
+            維持率120%未満へ低下した <strong class="danger">${k.margin_contagion_count}口座</strong> を自動抽出
+          </div>
+        </div>
+      `;
+
+      // --- TAB 1: RATE DEVIATION PEER DISTRIBUTION SVG ---
+      let activeSymbol = "USD/JPY";
+      let activeRateState = "anomaly";
+
+      function formatRateTooltip(p, symbol) {
+        const badge = p.is_rate_deviation_alert
+          ? `<span class="badge badge-danger">異常乖離</span>`
+          : `<span class="badge badge-success">正常</span>`;
+        return `${escHtml(p.provider_name)} | Bid: ${fmtRate(p.bid_rate, symbol)} / Ask: ${fmtRate(p.ask_rate, symbol)} / Mid: ${fmtRate(p.mid_rate, symbol)} | スプレッド: ${Number(p.spread_pips).toFixed(2)} pips | 基準Mid比: <strong>${fmtSignedPips(p.mid_diff_pips)} pips</strong> | 判定: ${badge}`;
+      }
+
+      function renderRateChart(symbol, state) {
+        const svg = document.getElementById("rate-chart");
+        const tooltip = document.getElementById("rate-tooltip");
+        const snap = DATA.rate_snapshots?.[symbol]?.[state];
+        if (!snap) {
+          svg.innerHTML = "";
+          return;
+        }
+        const providers = snap.providers;
+        const th = Number(snap.threshold_pips);
+
+        const W = 640, H = 288, mL = 96, mR = 24, mT = 44, mB = 34;
+        const pW = W - mL - mR;
+        const pH = H - mT - mB;
+        const rowH = pH / providers.length;
+
+        const maxDataAbs = Math.max(
+          th * 1.45,
+          ...providers.flatMap((p) => [Math.abs(p.bid_diff_pips), Math.abs(p.ask_diff_pips)])
+        );
+        const bound = Math.ceil(maxDataAbs * 2) / 2 + 0.5;
+        const xPos = (pips) => mL + ((pips + bound) / (2 * bound)) * pW;
+
+        let html = `<rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff" />`;
+
+        // Header metadata inside SVG
+        const stateColor = snap.snapshot_has_alert ? "#dc2626" : "#059669";
+        const stateLabel = snap.snapshot_has_alert ? "異常検知" : "正常配信";
+        html += `<text x="14" y="20" font-size="11.5" font-weight="700" fill="#0f172a">${escHtml(snap.tick_timestamp)}</text>`;
+        html += `<rect x="148" y="8" width="58" height="17" rx="8.5" fill="${snap.snapshot_has_alert ? "#fef2f2" : "#ecfdf5"}" stroke="${snap.snapshot_has_alert ? "#fecaca" : "#a7f3d0"}" />`;
+        html += `<text x="177" y="20" text-anchor="middle" font-size="10" font-weight="700" fill="${stateColor}">${stateLabel}</text>`;
+        html += `<text x="${W - 14}" y="20" text-anchor="end" font-size="11" fill="#475569">基準 Market Mid: <tspan font-weight="700" fill="#0f172a">${fmtRate(snap.market_mid, symbol)}</tspan> | 許容レンジ: <tspan font-weight="700" fill="#047857">±${th.toFixed(1)} pips</tspan></text>`;
+
+        // Tolerance band (-threshold .. +threshold)
+        const tolLeft = xPos(-th);
+        const tolRight = xPos(th);
+        html += `<rect x="${tolLeft.toFixed(1)}" y="${mT}" width="${(tolRight - tolLeft).toFixed(1)}" height="${pH}" fill="rgba(5, 150, 105, 0.08)" />`;
+        html += `<line x1="${tolLeft.toFixed(1)}" y1="${mT}" x2="${tolLeft.toFixed(1)}" y2="${mT + pH}" stroke="#059669" stroke-opacity="0.4" stroke-dasharray="3,3" />`;
+        html += `<line x1="${tolRight.toFixed(1)}" y1="${mT}" x2="${tolRight.toFixed(1)}" y2="${mT + pH}" stroke="#059669" stroke-opacity="0.4" stroke-dasharray="3,3" />`;
+        html += `<text x="${xPos(0).toFixed(1)}" y="${mT - 7}" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">許容レンジ (±${th.toFixed(1)} pips)</text>`;
+
+        // Grid ticks on X-axis
+        const step = bound <= 3.0 ? 1.0 : 2.0;
+        const tickVals = [];
+        for (let v = -Math.floor(bound / step) * step; v <= Math.floor(bound / step) * step + 1e-9; v += step) {
+          tickVals.push(Number(v.toFixed(1)));
+        }
+        tickVals.forEach((v) => {
+          const gx = xPos(v);
+          const isZero = Math.abs(v) < 1e-6;
+          html += `<line x1="${gx.toFixed(1)}" y1="${mT}" x2="${gx.toFixed(1)}" y2="${mT + pH}" stroke="${isZero ? "#475569" : "#e2e8f0"}" stroke-width="${isZero ? "1.3" : "1"}" stroke-dasharray="${isZero ? "4,3" : "3,3"}" />`;
+          const lbl = isZero ? "0.0 pips" : (v > 0 ? `+${v.toFixed(1)}` : v.toFixed(1));
+          html += `<text x="${gx.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="10.5" font-weight="${isZero ? "700" : "400"}" fill="${isZero ? "#0f172a" : "#64748b"}">${lbl}</text>`;
+        });
+
+        // Rows for OWN and PEER_A..D
+        providers.forEach((p, idx) => {
+          const rowTop = mT + idx * rowH;
+          const cy = rowTop + rowH / 2;
+          const isOwn = p.provider_code === "OWN";
+          const color = isOwn ? (p.is_rate_deviation_alert ? "#dc2626" : "#059669") : "#2563eb";
+
+          if (isOwn) {
+            const bgFill = p.is_rate_deviation_alert ? "rgba(220, 38, 38, 0.06)" : "rgba(5, 150, 105, 0.06)";
+            html += `<rect x="10" y="${(rowTop + 2).toFixed(1)}" width="${W - 20}" height="${(rowH - 4).toFixed(1)}" rx="6" fill="${bgFill}" />`;
+            html += `<line x1="10" y1="${(rowTop + rowH).toFixed(1)}" x2="${W - 10}" y2="${(rowTop + rowH).toFixed(1)}" stroke="#e2e8f0" stroke-width="1" />`;
+          } else if (idx < providers.length - 1) {
+            html += `<line x1="${mL}" y1="${(rowTop + rowH).toFixed(1)}" x2="${W - mR}" y2="${(rowTop + rowH).toFixed(1)}" stroke="#f1f5f9" stroke-width="1" />`;
+          }
+
+          html += `<text x="${mL - 12}" y="${(cy + 4).toFixed(1)}" text-anchor="end" font-size="12" font-weight="${isOwn ? "700" : "600"}" fill="${isOwn ? color : "#334155"}">${escHtml(p.provider_name)}</text>`;
+
+          const bx1 = xPos(p.bid_diff_pips);
+          const bx2 = xPos(p.ask_diff_pips);
+          const mx = xPos(p.mid_diff_pips);
+          const barW = Math.max(6, bx2 - bx1);
+          const barX = bx2 - bx1 < 6 ? mx - 3 : bx1;
+
+          html += `<g class="rate-row" data-provider="${escHtml(p.provider_code)}" style="cursor:pointer;">`;
+          html += `<rect x="${mL}" y="${rowTop.toFixed(1)}" width="${pW}" height="${rowH.toFixed(1)}" fill="transparent" />`;
+          html += `<rect x="${barX.toFixed(1)}" y="${(cy - 6).toFixed(1)}" width="${barW.toFixed(1)}" height="12" rx="4" fill="${color}" fill-opacity="0.24" stroke="${color}" stroke-width="1.6" />`;
+          html += `<line x1="${bx1.toFixed(1)}" y1="${(cy - 8).toFixed(1)}" x2="${bx1.toFixed(1)}" y2="${(cy + 8).toFixed(1)}" stroke="${color}" stroke-width="2" />`;
+          html += `<line x1="${bx2.toFixed(1)}" y1="${(cy - 8).toFixed(1)}" x2="${bx2.toFixed(1)}" y2="${(cy + 8).toFixed(1)}" stroke="${color}" stroke-width="2" />`;
+          html += `<circle cx="${mx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.2" fill="${color}" stroke="#ffffff" stroke-width="1.3" />`;
+
+          if (isOwn && p.is_rate_deviation_alert) {
+            const calloutText = `異常乖離 (${fmtSignedPips(p.mid_diff_pips)} pips)`;
+            const placeLeft = p.mid_diff_pips >= 0;
+            const tx = placeLeft ? barX - 8 : barX + barW + 8;
+            const anchor = placeLeft ? "end" : "start";
+            html += `<text x="${tx.toFixed(1)}" y="${(cy + 4).toFixed(1)}" text-anchor="${anchor}" font-size="11" font-weight="700" fill="#dc2626">${calloutText}</text>`;
+          }
+          html += `</g>`;
+        });
+
+        svg.innerHTML = html;
+        const ownRow = providers.find((p) => p.provider_code === "OWN");
+        if (ownRow) {
+          tooltip.innerHTML = formatRateTooltip(ownRow, symbol);
+        }
+
+        svg.querySelectorAll(".rate-row").forEach((el) => {
+          el.addEventListener("mouseenter", () => {
+            const rec = providers.find((p) => p.provider_code === el.dataset.provider);
+            if (rec) {
+              tooltip.innerHTML = formatRateTooltip(rec, symbol);
+            }
+          });
+        });
+      }
+
+      document.getElementById("symbol-switcher").addEventListener("click", (e) => {
+        const btn = e.target.closest(".sym-btn");
+        if (!btn) return;
+        document.querySelectorAll("#symbol-switcher .sym-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeSymbol = btn.dataset.symbol;
+        renderRateChart(activeSymbol, activeRateState);
+      });
+
+      document.getElementById("rate-state-switcher").addEventListener("click", (e) => {
+        const btn = e.target.closest(".state-btn");
+        if (!btn) return;
+        document.querySelectorAll("#rate-state-switcher .state-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeRateState = btn.dataset.state;
+        renderRateChart(activeSymbol, activeRateState);
+      });
+
+      renderRateChart(activeSymbol, activeRateState);
+
+      // --- TAB 1: MARGIN STRESS SVG CHART ---
+      const meta = DATA.meta || { friday_close_date: "-", weekend_eval_date: "-", monday_open_date: "-" };
+      document.getElementById("margin-chart-subtitle").textContent =
+        `金曜(${meta.friday_close_date})引け → 週末(${meta.weekend_eval_date})急落 → 月曜(${meta.monday_open_date})FX -2%ギャップ想定の証拠金維持率（維持率下位10口座）`;
+
+      function renderMarginChart() {
+        const svg = document.getElementById("margin-chart");
+        const tooltip = document.getElementById("margin-tooltip");
+        const lowest10 = DATA.margin_stress.slice(0, 10);
+        const W = 640, H = 280, mL = 48, mR = 16, mT = 20, mB = 46;
+        const labelReserve = 72;
+        const pW = W - mL - mR - labelReserve;
+        const pH = H - mT - mB;
+        const lineEndX = W - mR - labelReserve;
+        const rawMax = Math.max(200, ...lowest10.map((r) => r.friday_margin_ratio_pct));
+        const maxVal = Math.ceil(rawMax / 50) * 50;
+        const yPos = (v) => mT + pH - (Math.max(0, v) / maxVal) * pH;
+
+        let html = `<rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff" />`;
+        for (let val = 0; val <= maxVal; val += 50) {
+          const y = yPos(val);
+          if (val !== 100) {
+            html += `<line x1="${mL}" y1="${y.toFixed(1)}" x2="${lineEndX}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>`;
+          }
+          html += `<text x="${mL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#64748b">${val}%</text>`;
+        }
+
+        [
+          { val: 120, color: "#d97706", label: "警戒 120%" },
+          { val: 100, color: "#dc2626", label: "LC 100%" },
+        ].forEach((th) => {
+          const y = yPos(th.val);
+          html += `<line x1="${mL}" y1="${y.toFixed(1)}" x2="${lineEndX}" y2="${y.toFixed(1)}" stroke="${th.color}" stroke-width="1.5" stroke-dasharray="5,4"/>`;
+          html += `<text x="${lineEndX + 8}" y="${(y + 4).toFixed(1)}" text-anchor="start" font-size="10.5" font-weight="700" fill="${th.color}">${th.label}</text>`;
+        });
+
+        const groupW = pW / lowest10.length;
+        const barW = Math.min(12, (groupW - 10) / 3);
+        const baseY = yPos(0);
+
+        lowest10.forEach((r, idx) => {
+          const gx = mL + idx * groupW + (groupW - barW * 3 - 4) / 2;
+          const vals = [
+            { val: r.friday_margin_ratio_pct, color: "#64748b", label: "金曜引け" },
+            { val: r.weekend_margin_ratio_pct, color: r.is_contagion_alert ? "#dc2626" : "#059669", label: "週末急落後" },
+            { val: r.monday_stress_margin_ratio_pct, color: "#7c3aed", label: "月曜FX -2%想定" },
+          ];
+          vals.forEach((b, bi) => {
+            const x = gx + bi * (barW + 2);
+            const y = yPos(b.val);
+            const h = Math.max(1, baseY - y);
+            html += `<rect class="mgn-bar" data-acc="${escHtml(r.account_id)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${b.color}" style="cursor:pointer;"/>`;
+          });
+          html += `<text x="${(mL + idx * groupW + groupW / 2).toFixed(1)}" y="${H - 18}" text-anchor="middle" font-size="10" fill="${r.is_contagion_alert ? "#dc2626" : "#475569"}" font-weight="${r.is_contagion_alert ? "700" : "400"}">${r.account_id.replace("ACC-", "")}</text>`;
+        });
+
+        svg.innerHTML = html;
+        svg.querySelectorAll(".mgn-bar").forEach((el) => {
+          el.addEventListener("mouseenter", () => {
+            const r = lowest10.find((x) => x.account_id === el.dataset.acc);
+            if (!r) return;
+            tooltip.innerHTML = `<strong>${escHtml(r.account_id)}</strong> (${escHtml(r.fx_symbol)} + ${escHtml(r.crypto_symbol)} ${r.crypto_price_change_pct}%) | 金曜: <strong>${r.friday_margin_ratio_pct}%</strong> → 週末: <strong style="color:${r.is_contagion_alert ? "#dc2626" : "#059669"}">${r.weekend_margin_ratio_pct}%</strong> → 月曜FX -2%時: <strong>${r.monday_stress_margin_ratio_pct}%</strong>`;
+          });
+        });
+      }
+      renderMarginChart();
+
+      // --- TAB 1: TRADE ANOMALIES TABLE ---
+      document.getElementById("trade-anomaly-subtitle").textContent =
+        `JOIN Fan-out防止後の照合データ (${fmtInt(k.enriched_trade_count)}件) から抽出された要確認トレード (${fmtInt(DATA.trade_anomalies.length)}件)`;
+      const anomalyTbody = document.querySelector("#trade-anomaly-table tbody");
+      anomalyTbody.innerHTML = DATA.trade_anomalies
+        .map((r) => {
+          const tags = [];
+          if (r.is_recon_mismatch) tags.push(`<span class="badge badge-danger">金額乖離</span>`);
+          if (r.is_duplicate_lp_exec) tags.push(`<span class="badge badge-warning">重複通知 (${r.lp_exec_count}件)</span>`);
+          if (r.is_missing_holiday_match) tags.push(`<span class="badge badge-info">休日照合漏れ</span>`);
+          return `
+            <tr>
+              <td><code>${escHtml(r.trade_id)}</code></td>
+              <td>${escHtml(r.traded_at)}</td>
+              <td>${escHtml(r.symbol)}</td>
+              <td>${escHtml(r.lp_code)}</td>
+              <td class="num">¥${fmtInt(r.internal_notional_jpy)}</td>
+              <td class="num">¥${fmtInt(r.lp_notional_jpy)}</td>
+              <td class="num">${r.notional_diff_jpy === 0 ? "0" : `<strong style="color:#dc2626;">${r.notional_diff_jpy > 0 ? "+" : ""}${r.notional_diff_jpy}</strong>`}</td>
+              <td class="num">${r.lp_exec_count}</td>
+              <td>${escHtml(r.holiday_names || "-")}</td>
+              <td>${tags.join(" ")}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      // --- TAB 2: UU METRICS ---
+      const dailyRows = DATA.uu_metrics.filter((r) => r.granularity === "DAILY");
+      const weeklyRows = DATA.uu_metrics.filter((r) => r.granularity === "WEEKLY");
+      const monthlyRow = DATA.uu_metrics.find((r) => r.granularity === "MONTHLY");
+      const avgDau = dailyRows.reduce((acc, r) => acc + r.true_uu, 0) / (dailyRows.length || 1);
+
+      document.getElementById("dau-chart-title").textContent =
+        `日次アクティブユーザー (DAU) 推移 (${monthlyRow.period_label})`;
+      document.getElementById("uu-verify-subtitle").textContent =
+        `登録顧客プール (${fmtInt(monthlyRow.registered_user_pool)}名) に対する実UU・アクティブ率および日次単純合算との差分`;
+
+      document.getElementById("uu-kpis").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">月次実UU (${escHtml(monthlyRow.period_label)})</div>
+          <div class="kpi-value">${fmtInt(monthlyRow.true_uu)} 名</div>
+          <div class="kpi-sub">登録顧客 ${fmtInt(monthlyRow.registered_user_pool)}名中アクティブ率 <strong class="ok">${fmtPct(monthlyRow.active_rate_pct)}</strong></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">誤集計 (日次UU単純合算) との差</div>
+          <div class="kpi-value">+${fmtInt(monthlyRow.double_count_diff)} 名</div>
+          <div class="kpi-sub">単純合算 ${fmtInt(monthlyRow.naive_sum_daily_uu)}名 (<strong class="danger">+${fmtPct(monthlyRow.double_count_inflation_pct)} 水増し</strong>を防止)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">平均DAU (日次ユニークユーザー)</div>
+          <div class="kpi-value">${avgDau.toFixed(1)} 名</div>
+          <div class="kpi-sub">月間総イベント数 ${fmtInt(monthlyRow.total_events)} 件</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">商品別 月次実UU</div>
+          <div class="kpi-value">FX ${monthlyRow.fx_uu} / 暗号資産 ${monthlyRow.crypto_uu}</div>
+          <div class="kpi-sub">クロス取引顧客の重複も商品別に正しく分離</div>
+        </div>
+      `;
+
+      function renderUuCompareChart() {
+        const svg = document.getElementById("uu-compare-chart");
+        const items = [...weeklyRows, monthlyRow];
+        const W = 640, H = 280, mL = 56, mR = 20, mT = 24, mB = 54;
+        const pW = W - mL - mR;
+        const pH = H - mT - mB;
+        const maxVal = Math.max(...items.map((r) => r.naive_sum_daily_uu)) * 1.12;
+        const yPos = (v) => mT + pH - (v / (maxVal || 1)) * pH;
+        const baseY = yPos(0);
+
+        let html = `<rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff" />`;
+        for (let g = 0; g <= 4; g++) {
+          const val = Math.round((maxVal * g) / 4);
+          const y = yPos(val);
+          html += `<line x1="${mL}" y1="${y.toFixed(1)}" x2="${W - mR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3,3"/>`;
+          html += `<text x="${mL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#64748b">${fmtInt(val)}</text>`;
+        }
+
+        const groupW = pW / items.length;
+        const barW = Math.min(28, (groupW - 18) / 2);
+
+        items.forEach((r, idx) => {
+          const cx = mL + idx * groupW + groupW / 2;
+          const x1 = cx - barW - 2;
+          const x2 = cx + 2;
+          const y1 = yPos(r.true_uu);
+          const y2 = yPos(r.naive_sum_daily_uu);
+          html += `<rect x="${x1.toFixed(1)}" y="${y1.toFixed(1)}" width="${barW}" height="${Math.max(1, baseY - y1).toFixed(1)}" rx="3" fill="#1d4ed8"/>`;
+          html += `<text x="${(x1 + barW / 2).toFixed(1)}" y="${(y1 - 5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">${r.true_uu}</text>`;
+          html += `<rect x="${x2.toFixed(1)}" y="${y2.toFixed(1)}" width="${barW}" height="${Math.max(1, baseY - y2).toFixed(1)}" rx="3" fill="#f59e0b"/>`;
+          html += `<text x="${(x2 + barW / 2).toFixed(1)}" y="${(y2 - 5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b45309">${r.naive_sum_daily_uu}</text>`;
+          const shortLbl = r.granularity === "MONTHLY" ? `月次 (${r.period_label})` : r.period_label.split(" ")[0];
+          html += `<text x="${cx.toFixed(1)}" y="${H - 22}" text-anchor="middle" font-size="10.5" fill="#334155" font-weight="600">${escHtml(shortLbl)}</text>`;
+        });
+
+        svg.innerHTML = html;
+      }
+      renderUuCompareChart();
+
+      function renderDauChart() {
+        const svg = document.getElementById("dau-chart");
+        const tooltip = document.getElementById("dau-tooltip");
+        const W = 640, H = 280, mL = 48, mR = 20, mT = 20, mB = 44;
+        const pW = W - mL - mR;
+        const pH = H - mT - mB;
+        const maxVal = Math.max(...dailyRows.map((r) => r.true_uu)) + 10;
+        const xPos = (i) => mL + (i / (dailyRows.length - 1 || 1)) * pW;
+        const yPos = (v) => mT + pH - (v / maxVal) * pH;
+
+        let html = `<rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff" />`;
+        for (let g = 0; g <= 4; g++) {
+          const val = Math.round((maxVal * g) / 4);
+          const y = yPos(val);
+          html += `<line x1="${mL}" y1="${y.toFixed(1)}" x2="${W - mR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3,3"/>`;
+          html += `<text x="${mL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#64748b">${val}</text>`;
+        }
+
+        dailyRows.forEach((r, idx) => {
+          if (idx % 5 === 0 || idx === dailyRows.length - 1) {
+            html += `<text x="${xPos(idx).toFixed(1)}" y="${H - 16}" text-anchor="middle" font-size="10.5" fill="#64748b">${r.period_start.slice(5)}</text>`;
+          }
+        });
+
+        const series = [
+          { key: "true_uu", color: "#0f172a", width: 2.3 },
+          { key: "fx_uu", color: "#0d9488", width: 1.7 },
+          { key: "crypto_uu", color: "#7c3aed", width: 1.7 },
+        ];
+        series.forEach((s) => {
+          const pts = dailyRows.map((r, idx) => `${xPos(idx).toFixed(1)},${yPos(r[s.key]).toFixed(1)}`).join(" ");
+          html += `<polyline fill="none" stroke="${s.color}" stroke-width="${s.width}" points="${pts}"/>`;
+        });
+
+        dailyRows.forEach((r, idx) => {
+          html += `<circle class="dau-pt" data-date="${escHtml(r.period_start)}" cx="${xPos(idx).toFixed(1)}" cy="${yPos(r.true_uu).toFixed(1)}" r="3.5" fill="#0f172a" stroke="#ffffff" stroke-width="1" style="cursor:pointer;"/>`;
+        });
+
+        svg.innerHTML = html;
+        svg.querySelectorAll(".dau-pt").forEach((el) => {
+          el.addEventListener("mouseenter", () => {
+            const r = dailyRows.find((x) => x.period_start === el.dataset.date);
+            if (!r) return;
+            tooltip.innerHTML = `<strong>${escHtml(r.period_start)}</strong> | 全体DAU: <strong>${r.true_uu}名</strong> (アクティブ率 ${fmtPct(r.active_rate_pct)}) | FX: ${r.fx_uu}名 / 暗号資産 CFD: ${r.crypto_uu}名 | イベント数: ${r.total_events}件`;
+          });
+        });
+      }
+      renderDauChart();
+
+      document.querySelector("#uu-verify-table tbody").innerHTML = [...weeklyRows, monthlyRow]
+        .map((r) => `
+          <tr>
+            <td><span class="badge ${r.granularity === "MONTHLY" ? "badge-info" : "badge-success"}">${escHtml(r.granularity)}</span></td>
+            <td><strong>${escHtml(r.period_label)}</strong></td>
+            <td>${escHtml(r.period_start)} 〜 ${escHtml(r.period_end)}</td>
+            <td class="num"><strong>${fmtInt(r.true_uu)}</strong></td>
+            <td class="num">${fmtInt(r.naive_sum_daily_uu)}</td>
+            <td class="num"><strong style="color:#dc2626;">+${fmtInt(r.double_count_diff)}</strong></td>
+            <td class="num"><strong style="color:#dc2626;">+${fmtPct(r.double_count_inflation_pct)}</strong></td>
+            <td class="num">${fmtPct(r.active_rate_pct)}</td>
+            <td class="num">${fmtInt(r.total_events)}</td>
+          </tr>
+        `)
+        .join("");
+
+      // --- TAB 3: AUDIT EVIDENCE LOG ---
+      const categoryLabels = {
+        RECON_1JPY_DIFF: "約定金額乖離",
+        DUPLICATE_TRADE_ID: "LP通知重複",
+        RATE_DEVIATION: "配信レート乖離",
+        MISSING_HOLIDAY_MATCH: "休日照合漏れ",
+        WEEKEND_MARGIN_CONTAGION: "週末証拠金波及",
+      };
+
+      function renderAuditEvidence() {
+        const statuses = loadStatuses();
+        const catFilter = document.getElementById("filter-category").value;
+        const stFilter = document.getElementById("filter-status").value;
+        const q = document.getElementById("filter-search").value.trim().toLowerCase();
+
+        const filtered = DATA.audit_evidence.filter((ev) => {
+          const curStatus = statuses[ev.evidence_id] || ev.review_status || "未確認";
+          if (catFilter !== "ALL" && ev.category !== catFilter) return false;
+          if (stFilter !== "ALL" && curStatus !== stFilter) return false;
+          if (q) {
+            const hay = `${ev.evidence_id} ${ev.entity_id} ${ev.symbol} ${ev.summary_ja} ${ev.detection_reason_ja}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const totalAll = DATA.audit_evidence.length;
+        const approvedCount = DATA.audit_evidence.filter((ev) => (statuses[ev.evidence_id] || ev.review_status) === "承認済").length;
+        document.getElementById("audit-count-summary").textContent =
+          `表示: ${filtered.length} / ${totalAll} 件 (承認済: ${approvedCount} 件)`;
+
+        const listEl = document.getElementById("evidence-list");
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="card">条件に一致する監査証跡はありません。</div>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered
+          .map((ev) => {
+            const curStatus = statuses[ev.evidence_id] || ev.review_status || "未確認";
+            const sevClass = ev.severity === "CRITICAL" ? "badge-danger" : "badge-warning";
+            return `
+              <article class="evidence-card">
+                <div class="evidence-top">
+                  <div class="evidence-meta">
+                    <span class="badge ${sevClass}">${escHtml(ev.severity)}</span>
+                    <span class="badge badge-info">${escHtml(categoryLabels[ev.category] || ev.category)}</span>
+                    <code>${escHtml(ev.evidence_id)}</code>
+                    <span style="font-size:0.8rem;color:#64748b;">検知時刻: ${escHtml(ev.detected_at)} | 対象: ${escHtml(ev.symbol)}</span>
+                  </div>
+                  <div>
+                    <label style="font-size:0.8rem;font-weight:600;color:#475569;">
+                      確認ステータス:
+                      <select class="status-select status-${escHtml(curStatus)}" data-id="${escHtml(ev.evidence_id)}">
+                        <option value="未確認" ${curStatus === "未確認" ? "selected" : ""}>未確認</option>
+                        <option value="確認中" ${curStatus === "確認中" ? "selected" : ""}>確認中</option>
+                        <option value="承認済" ${curStatus === "承認済" ? "selected" : ""}>承認済</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+                <h3 class="evidence-title">${escHtml(ev.summary_ja)}</h3>
+                <p class="evidence-reason">${escHtml(ev.detection_reason_ja)}</p>
+                <div class="sql-header">
+                  <span>検証・再現用 DuckDB SQL</span>
+                  <button type="button" class="action-btn copy-sql-btn" data-sql="${escHtml(ev.evidence_sql)}">SQLをコピー</button>
+                </div>
+                <pre class="sql-box"><code>${escHtml(ev.evidence_sql)}</code></pre>
+              </article>
+            `;
+          })
+          .join("");
+
+        listEl.querySelectorAll(".status-select").forEach((sel) => {
+          sel.addEventListener("change", () => {
+            const next = loadStatuses();
+            next[sel.dataset.id] = sel.value;
+            saveStatuses(next);
+            renderAuditEvidence();
+          });
+        });
+
+        listEl.querySelectorAll(".copy-sql-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(btn.dataset.sql);
+              const orig = btn.textContent;
+              btn.textContent = "コピー済";
+              setTimeout(() => { btn.textContent = orig; }, 1200);
+            } catch {
+              btn.textContent = "コピー不可";
+            }
+          });
+        });
+      }
+
+      document.getElementById("filter-category").addEventListener("change", renderAuditEvidence);
+      document.getElementById("filter-status").addEventListener("change", renderAuditEvidence);
+      document.getElementById("filter-search").addEventListener("input", renderAuditEvidence);
+      document.getElementById("reset-status-btn").addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEY);
+        renderAuditEvidence();
+      });
+
+      renderAuditEvidence();
+    })();
+  </script>
+</body>
+</html>
